@@ -12,6 +12,7 @@ The five critical tests from section 9:
 from __future__ import annotations
 
 import json
+import logging
 
 import pytest
 
@@ -20,12 +21,19 @@ from app.generation.agentic.agent_tools import CalculateEstimateArgs
 from app.generation.agentic.llm_double import MockLLMClient
 from app.generation.agentic.tools_impl import AgentTools
 
+# Configure logging for tests
+logging.basicConfig(level=logging.DEBUG, format='[%(levelname)s] %(name)s: %(message)s')
+log = logging.getLogger(__name__)
+
 
 @pytest.mark.asyncio
 async def test_agent_loop_with_double_scripted_sequence():
     """Test 1: Loop executes a scripted sequence of function_calls and terminates correctly."""
+    log.info("TEST 1 START: Loop with scripted double")
+
     # Create a mock LLM that returns: search_budgets → calculate_estimate → final text
     llm_double = MockLLMClient()
+    log.debug("Created MockLLMClient")
 
     # Step 1: search_budgets
     llm_double.add_response(
@@ -40,6 +48,7 @@ async def test_agent_loop_with_double_scripted_sequence():
             }
         ]
     )
+    log.debug("Added response 1 (search_budgets)")
 
     # Step 2: calculate_estimate
     llm_double.add_response(
@@ -58,20 +67,26 @@ async def test_agent_loop_with_double_scripted_sequence():
             }
         ]
     )
+    log.debug("Added response 2 (calculate_estimate)")
 
     # Step 3: Final text (no more tool calls)
     llm_double.add_final_text("Estimation complete. Total: 460 hours.")
+    log.debug("Added response 3 (final text)")
 
     # Set up tools
+    log.debug("Setting up tools...")
     tools = AgentTools(use_stub_retrieval=True)
 
     async def search_budgets_fn(args):
+        log.debug(f"search_budgets called with query={args.query}")
         return await tools.search_budgets(args)
 
     def calculate_estimate_fn(args):
+        log.debug(f"calculate_estimate called with {len(args.components)} components")
         return tools.calculate_estimate(args)
 
     # Create agent and run
+    log.debug("Creating EstimationAgent...")
     agent = EstimationAgent(
         llm_client=llm_double,
         search_budgets_fn=search_budgets_fn,
@@ -80,7 +95,9 @@ async def test_agent_loop_with_double_scripted_sequence():
     )
 
     transcript = "Build an OAuth2 authentication backend with JWT and rate limiting."
+    log.info("Running agent...")
     execution = await agent.run(transcript)
+    log.info(f"Agent finished: {execution.termination_reason}, steps={execution.step_count}")
 
     # Assertions
     assert execution.termination_reason == "success"

@@ -378,3 +378,19 @@ def get_session_store() -> SessionStore:
     """
     settings = get_settings()
     return SessionStore(max_turns=settings.MAX_CONVERSATION_TURNS)
+
+
+# --- Session 13: LangGraph estimation flow --------------------------------
+
+
+@lru_cache
+def get_estimation_graph() -> "langgraph.graph.CompiledGraph":
+    """Build and cache the compiled estimation graph (Session 13).
+
+    The graph is compiled without a checkpointer for now (Postgres checkpointer
+    is added in Phase 2). The graph is a pure DAG that orchestrates the five
+    estimation stages: extract → classify → search → generate → validate.
+    """
+    from app.graph.build import build_graph
+
+    return build_graph(checkpointer=None)
