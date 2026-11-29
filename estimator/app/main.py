@@ -20,7 +20,7 @@ from app.api.routers.retrieval import router as retrieval_router
 
 
 def configure_logging() -> None:
-    """Set up structlog: JSON in production, human-readable in development."""
+    """Set up structlog and Logfire."""
     settings = get_settings()
 
     if settings.APP_ENV == "production":
@@ -43,11 +43,49 @@ def configure_logging() -> None:
         cache_logger_on_first_use=True,
     )
 
+    # Session 13: Configure Logfire (if token is set)
+    from app.graph.logfire_config import configure_logfire
+    configure_logfire()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application startup and shutdown lifecycle."""
+    """Application startup and shutdown lifecycle.
+
+    Session 13: Creates the LangGraph checkpointer (Postgres) on startup.
+    """
     configure_logging()
+
+    # Session 13: Initialize LangGraph checkpointer
+    _checkpointer_pool = None
+    try:
+        from psycopg_pool import AsyncConnectionPool
+        from langgraph.checkpoint.postgres import AsyncPostgresSaver
+
+        settings = get_settings()
+        db_url = settings.DATABASE_URL
+        if db_url.startswith("postgresql+psycopg://"):
+            db_url = db_url.replace("postgresql+psycopg://", "postgresql://")
+
+        _checkpointer_pool = AsyncConnectionPool(
+            db_url,
+            max_size=10,
+            autocommit=True,
+        )
+
+        # Create saver and setup tables (idempotent)
+        saver = AsyncPostgresSaver(pool=_checkpointer_pool)
+        await saver.setup()
+
+        log = structlog.get_logger()
+        log.info("checkpointer_initialized")
+
+        # Store in app.state for dependency injection
+        app.state.checkpointer = saver
+
+    except Exception as e:
+        log = structlog.get_logger()
+        log.warning("checkpointer_init_failed", error=str(e))
     log = structlog.get_logger()
     settings = get_settings()
     # Session 6: fail fast on a malformed catalog rather than at the first
@@ -84,6 +122,14 @@ async def lifespan(app: FastAPI):
             )
     log.info("application_started", environment=settings.APP_ENV)
     yield
+    # Cleanup: close checkpointer pool
+    if hasattr(app.state, "checkpointer") and app.state.checkpointer:
+        try:
+            if hasattr(app.state.checkpointer, "pool") and app.state.checkpointer.pool:
+                await app.state.checkpointer.pool.close()
+                log.info("checkpointer_pool_closed")
+        except Exception as e:
+            log.warning("checkpointer_pool_close_failed", error=str(e))
     log.info("application_shutdown")
 
 

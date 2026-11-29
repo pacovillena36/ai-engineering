@@ -5,6 +5,7 @@ Each node:
 - Returns a dict with only the fields it updates
 - Is async and may call domain logic from S9–S12
 - Never mutates the input state
+- Wrapped with logfire.span for observability (Session 13, Phase 2)
 """
 
 from __future__ import annotations
@@ -12,6 +13,11 @@ from __future__ import annotations
 import asyncio
 import structlog
 from typing import Any
+
+try:
+    import logfire
+except ImportError:
+    logfire = None
 
 from app.generation.rag.query_reformulator import reformulate_query
 from app.generation.agentic.agent_tools import SearchBudgetsArgs

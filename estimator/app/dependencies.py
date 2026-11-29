@@ -383,14 +383,20 @@ def get_session_store() -> SessionStore:
 # --- Session 13: LangGraph estimation flow --------------------------------
 
 
-@lru_cache
-def get_estimation_graph() -> "langgraph.graph.CompiledGraph":
-    """Build and cache the compiled estimation graph (Session 13).
+def get_estimation_graph(checkpointer=None) -> "langgraph.graph.CompiledGraph":
+    """Build the compiled estimation graph (Session 13).
 
-    The graph is compiled without a checkpointer for now (Postgres checkpointer
-    is added in Phase 2). The graph is a pure DAG that orchestrates the five
-    estimation stages: extract → classify → search → generate → validate.
+    The graph is compiled with an optional checkpointer for persistence
+    (Postgres in Phase 2). Without a checkpointer, executions are stateless
+    (useful for tests). The graph is a pure DAG orchestrating five stages:
+    extract → classify → search → generate → validate.
+
+    Parameters
+    ----------
+    checkpointer : BaseCheckpointSaver | None
+        Optional checkpointer (e.g., AsyncPostgresSaver for Postgres).
+        If None, the graph has no persistence.
     """
     from app.graph.build import build_graph
 
-    return build_graph(checkpointer=None)
+    return build_graph(checkpointer=checkpointer)
