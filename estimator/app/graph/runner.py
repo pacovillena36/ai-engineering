@@ -20,6 +20,7 @@ async def run_estimation(
     transcript: str,
     graph: CompiledGraph,
     estimation_id: str | None = None,
+    checkpointer=None,
 ) -> EstimationResponse:
     """Run the estimation graph end-to-end.
 
@@ -31,6 +32,9 @@ async def run_estimation(
         The compiled estimation graph.
     estimation_id : str | None
         Optional estimation ID (defaults to UUID). Used as thread_id for persistence.
+    checkpointer : BaseCheckpointSaver | None
+        Optional checkpointer for persistence. If provided, the graph is recompiled
+        with this checkpointer (Phase 2).
 
     Returns
     -------
@@ -45,6 +49,12 @@ async def run_estimation(
 
     estimation_id = estimation_id or str(uuid4())
     log.info("run_estimation_start", estimation_id=estimation_id, transcript_len=len(transcript))
+
+    # Phase 2: Recompile graph with checkpointer if provided
+    if checkpointer:
+        from app.graph.build import build_graph
+        graph = build_graph(checkpointer=checkpointer)
+        log.info("graph_recompiled_with_checkpointer")
 
     # Initialize state
     initial_state: EstimationState = {
