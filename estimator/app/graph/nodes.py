@@ -39,7 +39,7 @@ async def extract_requirements(state: EstimationState) -> dict[str, Any]:
     with span("extract_requirements", transcript_len=len(state["transcript"])):
         try:
             requirements = await reformulate_query(state["transcript"])
-            log.info("extract_requirements_success", requirements_len=len(requirements))
+            log.info("extract_requirements_success", function=requirements.function)
             return {
                 "requirements": requirements,
                 "status": "processing",
