@@ -55,9 +55,13 @@ async def extract_requirements(state: EstimationState) -> dict[str, Any]:
 
 async def classify_components(state: EstimationState) -> dict[str, Any]:
     """Classify requirements into components."""
-    with span("classify_components", requirements_len=len(state["requirements"])):
+    # Extract function field from EstimationQuery object
+    req_obj = state["requirements"]
+    req_text = req_obj.function if hasattr(req_obj, "function") else str(req_obj)
+
+    with span("classify_components", requirements_len=len(req_text)):
         try:
-            requirements = state["requirements"].lower()
+            requirements = req_text.lower()
             components = []
 
             component_keywords = {
