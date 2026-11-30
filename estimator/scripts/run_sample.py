@@ -34,7 +34,7 @@ async def main():
         log.error("transcript_not_found", path=str(transcript_path))
         return 1
 
-    transcript = transcript_path.read_text()
+    transcript = transcript_path.read_text(encoding="utf-8")
     log.info("transcript_loaded", size=len(transcript))
 
     # Build graph without checkpointer (Phase 1) or with if available

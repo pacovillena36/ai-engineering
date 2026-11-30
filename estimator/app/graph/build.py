@@ -5,6 +5,7 @@ Constructs the StateGraph, adds edges, and compiles with optional checkpointer.
 
 from __future__ import annotations
 
+from typing import Any
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
@@ -20,7 +21,7 @@ from app.graph.nodes import (
 
 def build_graph(
     checkpointer: BaseCheckpointSaver | None = None,
-) -> "langgraph.graph.CompiledGraph":
+) -> Any:
     """Build and compile the sequential estimation graph.
 
     Parameters

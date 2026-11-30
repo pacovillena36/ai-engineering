@@ -6,9 +6,8 @@ Orchestrates graph invocation and maps results to the API contract.
 from __future__ import annotations
 
 from uuid import uuid4
+from typing import Any
 import structlog
-
-from langgraph.graph import CompiledGraph
 
 from app.graph.state import EstimationState
 from app.domain.schemas.estimation import EstimationResult, Phase, EstimationResponse
@@ -18,7 +17,7 @@ log = structlog.get_logger()
 
 async def run_estimation(
     transcript: str,
-    graph: CompiledGraph,
+    graph: Any,
     estimation_id: str | None = None,
     checkpointer=None,
 ) -> EstimationResponse:
@@ -28,7 +27,7 @@ async def run_estimation(
     ----------
     transcript : str
         The raw meeting transcript.
-    graph : CompiledGraph
+    graph : Any
         The compiled estimation graph.
     estimation_id : str | None
         Optional estimation ID (defaults to UUID). Used as thread_id for persistence.

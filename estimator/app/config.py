@@ -160,6 +160,9 @@ class Settings(BaseSettings):
     VECTOR_CANDIDATE_LIMIT: int = Field(default=50, ge=1, le=200)
     LEXICAL_CANDIDATE_LIMIT: int = Field(default=50, ge=1, le=200)
 
+    # --- Session 13 fields (LangGraph + Logfire observability) ---
+    LOGFIRE_TOKEN: str | None = None
+
     @model_validator(mode="after")
     def validate_at_least_one_api_key(self) -> "Settings":
         """LiteLLM may try either provider via fallback, so we require at least one key."""
