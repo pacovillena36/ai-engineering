@@ -223,6 +223,27 @@ graph = get_estimation_graph(checkpointer=request.app.state.checkpointer)
 
 ---
 
-## Approval Required
+## Decisions Confirmed & Phase 0 Status
 
-✋ **STOP HERE.** Phase 0 validation complete. Awaiting user confirmation on Decision Points #1–#7 before proceeding to Phase 1.
+**All decision points approved by user (2026-12-07):**
+
+| Decision Point | User Approval | Action Taken |
+|---|---|---|
+| #1: Create Scaffolding | ✅ Create from scratch | Scaffolding created: state_s14.py, supervisor_skeleton.py, edge case transcript, README |
+| #2: Missing validate_estimate | ✅ Create tool | Tool created with coherence validation and 0-1 confidence scoring |
+| #3: Historical bounds calculation | ✅ Aggregate from items | Will compute min/max in phase 1 as pure function |
+| #4: estimation_id in response | ✅ Include in response | Added to EstimationResponse; generated in estimate_via_graph |
+| #5: Gate location | ✅ Supervisor routes | Will implement in Phase 1 |
+| #6: Rejection behavior | ✅ Return with proposal | Will implement in Phase 2 |
+| #7: Checkpointer wiring | ✅ Apply as fix | APPLIED: passed to get_estimation_graph(checkpointer=...) |
+| **Bonus**: Confidence scoring | ✅ Improve to numeric | APPLIED: 0-1 float scoring with historical backing multipliers |
+
+**Phase 0 Completion Summary:**
+- ✅ Validation report: `docs/s14/PHASE0_VALIDATION.md`
+- ✅ Scaffolding created: `scaffolding/session_14/`
+- ✅ Critical fixes applied (tools, confidence, checkpointer, schema)
+- ✅ All 29 assumptions validated
+- ✅ 2 commits: scaffolding + fixes
+- ✅ Ready for Phase 1
+
+**Next Step:** Phase 1 implementation begins. Code readiness: ✅ All prerequisites met.
