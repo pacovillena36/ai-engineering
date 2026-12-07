@@ -1,0 +1,12 @@
+Customer: We want to build an internal tool to help our teams manage project budgets and timelines.
+It needs to track multiple teams, have real-time collaboration features, and integrate with our existing
+Jira and Slack systems. We also need advanced analytics and reporting dashboards. The tool must support
+single sign-on via our corporate LDAP, and we need mobile access for iOS and Android.
+
+Requirements seem straightforward on the surface, but we've never built something like this before.
+Our current team has 2 backend developers (Node.js experience) and 1 frontend developer (React).
+We also have DBAs on staff. The budget is tight and the timeline is aggressive - we need something
+in 3-4 months.
+
+One more thing: we need this integrated with an internal ERP system that hasn't been touched in 10 years.
+The documentation is sparse, the API is undocumented, and their support team is unresponsive.
