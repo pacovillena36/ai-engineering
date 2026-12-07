@@ -22,6 +22,7 @@ from app.graph_s14.agents import (
     agent_coherence_validator,
     agent_finalize,
 )
+from app.graph_s14.gate import human_review_gate
 from app.graph_s14.privileges import verify_agent_privileges
 
 log = structlog.get_logger()
@@ -57,12 +58,13 @@ def build_graph_s14(
     # Build the graph
     graph = StateGraph(EstimationStateS14)
 
-    # Add nodes: supervisor + 5 agents
+    # Add nodes: supervisor + 5 agents + human_review_gate (Phase 2)
     graph.add_node("supervisor", supervisor)
     graph.add_node("requirements_extractor", agent_requirements_extractor)
     graph.add_node("budget_searcher", agent_budget_searcher)
     graph.add_node("estimate_generator", agent_estimate_generator)
     graph.add_node("coherence_validator", agent_coherence_validator)
+    graph.add_node("human_review_gate", human_review_gate)
     graph.add_node("finalize", agent_finalize)
 
     # Add edges:

@@ -205,10 +205,37 @@ def supervisor(state: EstimationStateS14) -> Command:
             },
         )
 
-    # 7. Everything complete
+    # 7. Validation complete; check if human review needed (Phase 2)
+    if state.get("status") == "completed":
+        # Route to human_review_gate for signal evaluation
+        decision = SupervisorDecision(
+            next_agent="human_review_gate",
+            reason="Validation complete; evaluate review signals",
+        )
+        log.info(
+            "supervisor_route",
+            step=routing_steps + 1,
+            next_agent=decision.next_agent,
+            reason=decision.reason,
+        )
+        routing_decision: RoutingDecision = {
+            "step": routing_steps + 1,
+            "next_agent": decision.next_agent,
+            "reason": decision.reason,
+            "timestamp": datetime.utcnow().isoformat(),
+        }
+        return Command(
+            goto=decision.next_agent,
+            update={
+                "routing_steps": routing_steps + 1,
+                "routing_trail": [routing_decision],
+            },
+        )
+
+    # 8. Everything complete (or awaiting human review if gate paused)
     decision = SupervisorDecision(
         next_agent="finalize",
-        reason="Validation complete; finalize response",
+        reason="Workflow complete; finalize response",
     )
     log.info(
         "supervisor_route",
