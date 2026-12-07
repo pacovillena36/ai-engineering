@@ -1,0 +1,37 @@
+# Normalize line endings to LF on commit
+# This fixes the Docker CRLF issue on Windows
+
+* text=auto eol=lf
+
+# Explicitly set line endings for specific file types
+*.rb text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.sh text eol=lf
+
+# Scripts in bin/ must have LF (critical for Docker)
+bin/* text eol=lf
+*.rake text eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.mov binary
+*.mp4 binary
+*.mp3 binary
+*.gz binary
+*.zip binary
+*.7z binary
+*.ttf binary
+*.otf binary
+*.db binary
+*.sqlite binary
