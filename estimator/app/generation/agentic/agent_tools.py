@@ -1,10 +1,11 @@
-"""Tool schemas and definitions for Session 12 agent.
+"""Tool schemas and definitions for Session 12-14 agent.
 
-The two tools are:
+The three tools are:
 1. search_budgets — retrieves historical budget items matching a component query
 2. calculate_estimate — computes cost from components and their historical references
+3. validate_estimate — validates coherence of an estimate (Session 14)
 
-Both use strict JSON Schema (strict=True with the Responses API) and return
+All use strict JSON Schema (strict=True with the Responses API) and return
 structured, validated results.
 """
 
@@ -140,6 +141,62 @@ class CalculateEstimateResult(BaseModel):
     )
 
 
+# Session 14: validate_estimate tool schemas
+
+
+class ValidateEstimateArgs(BaseModel):
+    """Arguments for validate_estimate tool (Session 14)."""
+
+    total_hours: float = Field(
+        ge=0,
+        description="Total estimated engineer-hours from calculate_estimate.",
+    )
+    num_components: int = Field(
+        ge=1,
+        description="Number of components in the estimate.",
+    )
+    num_budget_matches: int = Field(
+        ge=0,
+        description="Number of historical budget matches found (0 = no precedent).",
+    )
+    contingency_applied: bool = Field(
+        description="True if contingency factor was applied to the estimate.",
+    )
+
+
+class ValidationIssue(BaseModel):
+    """One validation issue found in the estimate."""
+
+    severity: str = Field(
+        description="One of: error, warning. 'error' blocks approval; 'warning' is advisory."
+    )
+    code: str = Field(
+        description="Machine-readable issue code (e.g., 'zero_hours', 'no_precedent', 'high_unbudgeted')."
+    )
+    message: str = Field(
+        description="Human-readable description of the issue."
+    )
+
+
+class ValidateEstimateResult(BaseModel):
+    """Result from validate_estimate tool."""
+
+    is_valid: bool = Field(
+        description="True if estimate passes all critical checks (no errors)."
+    )
+    issues: list[ValidationIssue] = Field(
+        description="List of validation issues found (warnings and errors)."
+    )
+    confidence: float = Field(
+        ge=0,
+        le=1,
+        description="Confidence score 0-1. 0=no precedent, low completeness. 1=strong historical backing.",
+    )
+    reasoning: str = Field(
+        description="Human-readable explanation of the confidence score and any concerns."
+    )
+
+
 # --- Tool definitions for the Responses API (strict JSON Schema) ----------------
 
 
@@ -268,6 +325,53 @@ def get_calculate_estimate_tool_definition() -> dict[str, Any]:
                 },
             },
             "required": ["components"],
+            "additionalProperties": False,
+        },
+    }
+
+
+def get_validate_estimate_tool_definition() -> dict[str, Any]:
+    """
+    Tool definition for validate_estimate (Session 14) with strict JSON Schema.
+
+    Coherence validation tool: checks the estimate for consistency with
+    historical data and flags issues that might require human review.
+    Pure, deterministic function (no LLM call).
+    """
+    return {
+        "type": "function",
+        "name": "validate_estimate",
+        "description": (
+            "Validate coherence of an estimate based on historical data backing. "
+            "Takes total hours and metadata about budget matches, checks for red flags "
+            "(zero hours, no precedent, inconsistent components), and returns a confidence score. "
+            "Pure deterministic function: same inputs → same validation result. No LLM call, no side effects. "
+            "Use this AFTER calculate_estimate to decide if the estimate needs human review."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "total_hours": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Total estimated engineer-hours from calculate_estimate.",
+                },
+                "num_components": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Number of components in the estimate.",
+                },
+                "num_budget_matches": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Number of historical budget matches found. 0 = no precedent (red flag).",
+                },
+                "contingency_applied": {
+                    "type": "boolean",
+                    "description": "True if contingency factor (15%) was applied to protect estimate.",
+                },
+            },
+            "required": ["total_hours", "num_components", "num_budget_matches", "contingency_applied"],
             "additionalProperties": False,
         },
     }

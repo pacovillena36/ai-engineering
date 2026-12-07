@@ -1,4 +1,4 @@
-"""Implementation of the two agent tools: search_budgets and calculate_estimate."""
+"""Implementation of the three agent tools: search_budgets, calculate_estimate, validate_estimate."""
 
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ from app.generation.agentic.agent_tools import (
     ComponentEstimate,
     SearchBudgetsArgs,
     SearchBudgetsResult,
+    ValidateEstimateArgs,
+    ValidateEstimateResult,
+    ValidationIssue,
 )
 from app.generation.agentic.retrieval import BudgetRetriever
 
@@ -92,4 +95,85 @@ class AgentTools:
             "components": breakdown,
             "total_hours": total_hours,
             "summary": summary,
+        }
+
+    def validate_estimate(self, args: ValidateEstimateArgs) -> dict[str, Any]:
+        """
+        Tool: validate_estimate (pure, deterministic, no LLM call).
+
+        Checks estimate coherence: validates total hours, checks for red flags
+        (zero hours, no precedent, inconsistent component counts), computes confidence.
+        Returns issues and a 0-1 confidence score for human review gate.
+        """
+        issues: list[ValidationIssue] = []
+        confidence = 1.0  # Start high; deduct for issues
+        reasoning_parts = []
+
+        # Check 1: Zero total hours
+        if args.total_hours == 0:
+            issues.append(
+                ValidationIssue(
+                    severity="error",
+                    code="zero_hours",
+                    message="Total estimated hours is zero. No work estimated.",
+                )
+            )
+            confidence = 0.0
+            reasoning_parts.append("No work estimated (zero hours)")
+        else:
+            reasoning_parts.append(f"Total hours: {args.total_hours}")
+
+        # Check 2: No precedent (no historical budget matches)
+        if args.num_budget_matches == 0:
+            issues.append(
+                ValidationIssue(
+                    severity="error",
+                    code="no_precedent",
+                    message="No historical budget matches found. Estimate is purely speculative.",
+                )
+            )
+            confidence *= 0.3  # Major red flag
+            reasoning_parts.append("No historical precedent; estimate is speculative")
+        else:
+            # Increase confidence based on number of matches
+            match_boost = min(0.3, args.num_budget_matches * 0.1)
+            confidence += match_boost
+            reasoning_parts.append(f"{args.num_budget_matches} historical matches found")
+
+        # Check 3: Contingency not applied
+        if not args.contingency_applied:
+            issues.append(
+                ValidationIssue(
+                    severity="warning",
+                    code="no_contingency",
+                    message="No contingency buffer applied. Estimate may be optimistic.",
+                )
+            )
+            confidence *= 0.8
+            reasoning_parts.append("No contingency applied; risk of underestimation")
+        else:
+            reasoning_parts.append("Contingency factor (15%) applied")
+
+        # Check 4: Many components (dispersed risk)
+        if args.num_components > 5:
+            issues.append(
+                ValidationIssue(
+                    severity="warning",
+                    code="many_components",
+                    message=f"Large number of components ({args.num_components}). Complexity may be underestimated.",
+                )
+            )
+            confidence *= 0.9
+            reasoning_parts.append(f"High complexity ({args.num_components} components)")
+
+        # Clamp confidence to [0, 1]
+        confidence = max(0.0, min(1.0, confidence))
+
+        summary = "; ".join(reasoning_parts)
+
+        return {
+            "is_valid": len([i for i in issues if i["severity"] == "error"]) == 0,
+            "issues": [i.model_dump() for i in issues],
+            "confidence": round(confidence, 2),
+            "reasoning": summary,
         }

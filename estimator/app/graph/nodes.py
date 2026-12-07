@@ -142,11 +142,42 @@ async def search_budgets(state: EstimationState) -> dict[str, Any]:
         return result_dict
 
 
+def _compute_confidence_score(budget_matches: list[dict], components: list[dict]) -> float:
+    """Compute numeric confidence score (0-1) based on historical backing.
+
+    Score factors:
+    - Base: 0.3 (low) if no matches, 0.6 (medium) if has matches, 0.8 (high) if many
+    - Similarity boost: +0.05 per match with score > 0.7
+    - Coverage boost: +0.1 if all components have matches
+
+    Returns float in [0.0, 1.0].
+    """
+    if not budget_matches:
+        return 0.3  # Low confidence: no historical data
+
+    # Base score: scale by number of matches
+    base = min(0.8, 0.5 + (len(budget_matches) * 0.1))
+
+    # Similarity boost: strong matches (> 0.7) increase confidence
+    strong_matches = sum(1 for m in budget_matches if m.get("relevance_score", 0) > 0.7)
+    similarity_boost = min(0.15, strong_matches * 0.05)
+
+    # Coverage: check if all components have at least one match
+    component_names = {c["name"] for c in components}
+    matched_names = {m["component_name"] for m in budget_matches}
+    coverage = len(matched_names & component_names) / max(len(component_names), 1)
+    coverage_boost = coverage * 0.1 if coverage == 1.0 else 0.0
+
+    confidence = base + similarity_boost + coverage_boost
+    return min(1.0, max(0.0, confidence))  # Clamp to [0, 1]
+
+
 async def generate_estimate(state: EstimationState) -> dict[str, Any]:
     """Generate a structured estimate from components and budget matches (S9)."""
     with span("generate_estimate", num_matches=len(state["budget_matches"])):
         try:
             total_hours = sum(m["estimated_hours"] for m in state["budget_matches"]) if state["budget_matches"] else 0.0
+            confidence = _compute_confidence_score(state["budget_matches"], state["components"])
 
             estimate_data: EstimateData = {
                 "total_hours": total_hours,
@@ -161,10 +192,10 @@ async def generate_estimate(state: EstimationState) -> dict[str, Any]:
                     }
                     for c in state["components"]
                 ],
-                "confidence": "medium" if state["budget_matches"] else "low",
+                "confidence": confidence,  # Numeric 0-1 instead of "low"/"medium"
             }
 
-            log.info("generate_estimate_success", total_hours=total_hours)
+            log.info("generate_estimate_success", total_hours=total_hours, confidence=confidence)
             return {"estimate": estimate_data}
         except Exception as e:
             log.error("generate_estimate_failed", error=str(e))

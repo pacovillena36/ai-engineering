@@ -21,7 +21,7 @@ class EstimateData(TypedDict):
     """The structured estimate (derived from components + budget matches)."""
     total_hours: float
     modules: list[dict]  # Simplified; actual schema is Estimate.modules
-    confidence: str
+    confidence: float  # 0-1 numeric score (Session 14 improvement; was string "low"/"medium")
 
 
 class EstimationState(TypedDict):

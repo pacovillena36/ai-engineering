@@ -143,12 +143,20 @@ class EstimationResponse(BaseModel):
     (``POST /sessions/{id}/estimate``). It carries the per-turn telemetry the
     stress runner needs without contaminating the production contract — older
     callers that ignore the field keep working.
+
+    Session 14: Added ``estimation_id`` (for resumption) and ``status``
+    (for human-in-the-loop workflows).
     """
 
     result: EstimationResult
     prompt_version: str
     cached: bool = False
     observation: TurnObservation | None = None
+    estimation_id: str = Field(description="Unique ID for this estimation (UUID). Used for resumption and audit trails.")
+    status: Literal["completed", "awaiting_human_review", "rejected", "failed"] = Field(
+        default="completed",
+        description="Status of the estimation. 'completed': ready to use. 'awaiting_human_review': paused for human decision. 'rejected': human rejected the estimate. 'failed': pipeline error."
+    )
 
 
 from app.domain.schemas.acb import BossTrace  # noqa: E402
